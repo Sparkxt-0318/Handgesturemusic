@@ -6,9 +6,18 @@ import cv2
 import mediapipe as mp
 from mediapipe.tasks import python as mp_python
 from mediapipe.tasks.python import vision as mp_vision
-from mediapipe.framework.formats import landmark_pb2
 
 import config
+
+# Hand skeleton connections (pairs of landmark indices)
+_HAND_CONNECTIONS = [
+    (0,1),(1,2),(2,3),(3,4),       # thumb
+    (0,5),(5,6),(6,7),(7,8),       # index
+    (0,9),(9,10),(10,11),(11,12),  # middle
+    (0,13),(13,14),(14,15),(15,16),# ring
+    (0,17),(17,18),(18,19),(19,20),# pinky
+    (5,9),(9,13),(13,17),          # palm
+]
 
 
 class HandExtractor:
@@ -45,10 +54,6 @@ class HandExtractor:
         )
         self.landmarker = mp_vision.HandLandmarker.create_from_options(options)
         self._timestamp_ms = 0
-
-        # Drawing utilities
-        self._mp_drawing = mp.solutions.drawing_utils
-        self._mp_hands   = mp.solutions.hands
 
     def process(self, bgr_frame):
         """
@@ -93,19 +98,13 @@ class HandExtractor:
                 "landmarks":  lm_list,
             })
 
-            # Draw skeleton overlay
-            proto = landmark_pb2.NormalizedLandmarkList()
-            proto.landmark.extend([
-                landmark_pb2.NormalizedLandmark(x=lm.x, y=lm.y, z=lm.z)
-                for lm in hand_landmarks
-            ])
-            self._mp_drawing.draw_landmarks(
-                annotated_frame,
-                proto,
-                self._mp_hands.HAND_CONNECTIONS,
-                self._mp_drawing.DrawingSpec(color=(0, 255, 0), thickness=2, circle_radius=3),
-                self._mp_drawing.DrawingSpec(color=(255, 255, 255), thickness=1),
-            )
+            # Draw skeleton overlay using OpenCV directly (no landmark_pb2 needed)
+            h, w = annotated_frame.shape[:2]
+            pts = [(int(lm.x * w), int(lm.y * h)) for lm in hand_landmarks]
+            for a, b in _HAND_CONNECTIONS:
+                cv2.line(annotated_frame, pts[a], pts[b], (255, 255, 255), 1, cv2.LINE_AA)
+            for pt in pts:
+                cv2.circle(annotated_frame, pt, 4, (0, 255, 0), -1, cv2.LINE_AA)
 
         return landmarks_out, annotated_frame
 
