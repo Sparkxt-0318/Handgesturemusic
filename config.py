@@ -42,7 +42,7 @@ DEFAULT_SMOOTH_ALPHA = 0.3
 # Overridden by CLI arguments.
 # ---------------------------------------------------------------------------
 DEFAULT_CAMERA_INDEX = 0
-DEFAULT_HAND = "right"          # "left", "right", or "both"
+DEFAULT_HAND = "both"           # "left", "right", or "both"
 DEFAULT_MIDI_PORT = "IAC Driver Bus 1"
 
 # ---------------------------------------------------------------------------

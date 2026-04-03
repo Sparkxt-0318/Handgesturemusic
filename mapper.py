@@ -138,15 +138,19 @@ class GestureMapper:
         pinch_triggered = False
 
         if hand_data:
-            # Use the first detected hand (or first matching hand)
-            lm = hand_data[0]["landmarks"]
+            # Prefer right hand for each gesture; fall back to left if only one hand present.
+            # With both hands: right hand drives wrist/openness/pinch, left drives index X.
+            right_hands = [h for h in hand_data if h["handedness"] == "Right"]
+            left_hands  = [h for h in hand_data if h["handedness"] == "Left"]
+            primary_lm  = (right_hands or left_hands)[0]["landmarks"]
+            secondary_lm = (left_hands or right_hands)[0]["landmarks"]
 
             raw: dict[int, float] = {
-                config.CC_WRIST_Y:     self._compute_wrist_y(lm),
-                config.CC_WRIST_Y_ALT: self._compute_wrist_y_mirrored(lm),
-                config.CC_PINCH:       self._compute_pinch(lm),
-                config.CC_OPENNESS:    self._compute_openness(lm),
-                config.CC_INDEX_X:     self._compute_index_x(lm),
+                config.CC_WRIST_Y:     self._compute_wrist_y(primary_lm),
+                config.CC_WRIST_Y_ALT: self._compute_wrist_y_mirrored(primary_lm),
+                config.CC_PINCH:       self._compute_pinch(primary_lm),
+                config.CC_OPENNESS:    self._compute_openness(primary_lm),
+                config.CC_INDEX_X:     self._compute_index_x(secondary_lm),
             }
 
             # Exponential moving average
