@@ -63,6 +63,43 @@ def _draw_cc_overlay(frame, cc_dict: dict, hand_detected: bool) -> None:
                 cv2.FONT_HERSHEY_SIMPLEX, 0.38, (160, 160, 160), 1, cv2.LINE_AA)
 
 
+def _draw_gesture_guide(frame) -> None:
+    """
+    Draw a gesture cheat sheet panel in the top-right corner of the frame.
+    """
+    h, w = frame.shape[:2]
+
+    gestures = [
+        ("GESTURE GUIDE",          "",           (255, 200, 0)),
+        ("RIGHT HAND",             "",           (100, 220, 255)),
+        (" Wrist up/down",         "Volume/Mod", (200, 200, 200)),
+        (" Pinch open/close",      "Filter Cut", (200, 200, 200)),
+        (" Hand open/close",       "Reverb",     (200, 200, 200)),
+        (" Full pinch (trigger)",  "Note C4",    (200, 200, 200)),
+        ("LEFT HAND",              "",           (100, 255, 180)),
+        (" Index left/right",      "Pan/LFO",    (200, 200, 200)),
+    ]
+
+    line_h   = 20
+    pad      = 10
+    panel_h  = pad * 2 + len(gestures) * line_h
+    panel_w  = 230
+    x0       = w - panel_w - 8
+    y0       = 8
+
+    overlay = frame.copy()
+    cv2.rectangle(overlay, (x0, y0), (x0 + panel_w, y0 + panel_h), (20, 20, 20), -1)
+    cv2.addWeighted(overlay, 0.55, frame, 0.45, 0, frame)
+
+    for i, (label, value, color) in enumerate(gestures):
+        ty = y0 + pad + i * line_h + 12
+        cv2.putText(frame, label, (x0 + 8, ty),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.38, color, 1, cv2.LINE_AA)
+        if value:
+            cv2.putText(frame, value, (x0 + panel_w - 80, ty),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.38, (255, 180, 0), 1, cv2.LINE_AA)
+
+
 # ---------------------------------------------------------------------------
 # Argument parsing
 # ---------------------------------------------------------------------------
@@ -171,6 +208,7 @@ def main() -> None:
             # -- Display -----------------------------------------------------
             hand_detected = len(hand_data) > 0
             _draw_cc_overlay(annotated, cc_dict, hand_detected)
+            _draw_gesture_guide(annotated)
             cv2.imshow(config.WINDOW_TITLE, annotated)
 
             # Q key or window close → quit
